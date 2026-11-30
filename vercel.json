@@ -21,6 +21,10 @@
     {
       "source": "/book/:path(.*)",
       "destination": "https://avinu-crm.vercel.app/book/:path"
+    },
+    {
+      "source": "/d/:token{/}?",
+      "destination": "https://avinu-crm.vercel.app/d/:token"
     }
   ],
   "redirects": [
