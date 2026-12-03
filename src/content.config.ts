@@ -45,7 +45,9 @@ const djs = defineCollection({
     specialties: z.array(z.string()).optional(),
     languages: z.array(z.string()).optional(),
     photo: z.string().optional(),
-    heroPhoto: z.string().optional(), // retrato de la portada, se muestra entero (si falta: photo)
+    heroPhoto: z.string().optional(), // retrato de la portada (si falta: photo)
+    heroSource: z.string().optional(), // la misma foto en gallery: no se repite en la galería
+    heroFocus: z.string().optional(), // encuadre de la portada (object-position), si una foto lo necesita
     gallery: z.array(z.string()).optional(),
     videos: z.array(z.string()).optional(),
     audio: z.array(z.string()).optional(),

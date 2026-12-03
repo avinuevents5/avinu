@@ -12,6 +12,7 @@ languages:
   - "Spanish"
 photo: "/wp-content/uploads/2023/08/l1-1.jpg"
 heroPhoto: "/images/djs/dj-lance.webp"
+heroSource: "/wp-content/uploads/2023/07/DJ-Lance-Pics-2-scaled.jpg"
 gallery:
   - "/wp-content/uploads/2023/07/DJ-Lance-Pics-3-scaled.jpg"
   - "/wp-content/uploads/2023/07/DJ-Lance-Pics-1-scaled.jpg"

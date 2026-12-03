@@ -15,6 +15,7 @@ languages:
   - "Some Hebrew"
 photo: "/wp-content/uploads/2023/08/l12.jpg"
 heroPhoto: "/images/djs/dj-levine.webp"
+heroSource: "/wp-content/uploads/2023/07/DSC09160-scaled.jpg"
 gallery:
   - "/wp-content/uploads/2023/07/DSC09160-scaled.jpg"
   - "/wp-content/uploads/2023/07/DSC09116-scaled.jpg"
