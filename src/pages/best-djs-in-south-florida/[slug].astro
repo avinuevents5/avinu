@@ -91,7 +91,7 @@ const others = (await getCollection('djs'))
 
     {d.specialties && d.specialties.length > 0 && (
       <section class="music">
-        <h2 class="small-h">Music</h2>
+        <h2 class="small-h">Specialties</h2>
         <ul role="list">{d.specialties.map((x, n) => <li>{x}{n < d.specialties!.length - 1 ? ',' : ''}</li>)}</ul>
       </section>
     )}
@@ -161,7 +161,7 @@ const others = (await getCollection('djs'))
     a:focus-visible, button:focus-visible { outline: 3px solid #d8b768; outline-offset: 3px; }
     .small-h { font-size: 27px; margin: 0 0 18px; line-height: 1.2; }
 
-    .cta { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 34px; font-size: 17px; font-weight: 600; border-radius: 4px; background: #f4eee2; color: #14120f; white-space: nowrap; transition: background 0.2s; }
+    .cta { display: inline-flex; align-items: center; justify-content: center; min-height: 62px; padding: 0 40px; font-size: 18px; font-weight: 600; border-radius: 4px; background: #f4eee2; color: #14120f; white-space: nowrap; transition: background 0.2s; }
     .cta:hover { background: #fff; }
     .watch, .more { border: 0; border-bottom: 1.5px solid; padding: 8px 0 4px; }
     .watch { font-size: 17px; white-space: nowrap; }
@@ -192,7 +192,9 @@ const others = (await getCollection('djs'))
     .vids { scroll-margin-top: 120px; min-width: 0; }
     .vid { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; cursor: pointer; }
     .vid + .vid { margin-top: 20px; }
-    .vid > img { width: 100%; height: 100%; object-fit: cover; }
+    .vid > img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.7s ease, filter 0.4s ease; }
+    .vid > i { pointer-events: none; }
+    @media (hover: hover) { .vid:hover > img { transform: scale(1.02); filter: brightness(1.08); } }
     .vid > i { position: absolute; left: 28px; bottom: 28px; width: 76px; height: 76px; border-radius: 50%; background: #f6f1e7; display: grid; place-items: center; transition: transform 0.25s; }
     .vid > i::after { content: ''; border: 12px solid transparent; border-left: 19px solid #171615; border-right: 0; margin-left: 5px; }
     .vid:hover > i { transform: scale(1.08); }
@@ -232,6 +234,7 @@ const others = (await getCollection('djs'))
     /* CIERRE + OTROS */
     .end { padding: 104px var(--pad); display: flex; justify-content: space-between; align-items: flex-end; gap: 48px; }
     .end h2 { font-size: clamp(46px, 6.6vw, 104px); line-height: 1; margin: 0; }
+    .others { padding-top: 48px; }
     .others h2 { font-size: clamp(34px, 3.4vw, 50px); line-height: 1.1; margin: 0; padding: 0 var(--pad) 32px; }
     .oth { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
     .oth a { position: relative; overflow: hidden; }
@@ -269,7 +272,7 @@ const others = (await getCollection('djs'))
       h1 { font-size: 15vw; }
       .role { font-size: 20px; }
       .speaks-line { font-size: 17px; }
-      .cta { padding: 0 26px; }
+      .cta { padding: 0 28px; }
       .oth { grid-template-columns: repeat(5, 30vw); overflow-x: auto; scrollbar-width: none; }
     }
     @media (max-width: 680px) {
@@ -300,13 +303,14 @@ const others = (await getCollection('djs'))
       .gal.few .ph { flex: 0 0 auto; height: 100%; }
       .end { display: block; padding: 64px 24px; }
       .end .cta { margin-top: 28px; }
+      .others { padding-top: 24px; }
       .others h2 { padding-bottom: 22px; }
       .oth { grid-template-columns: repeat(5, 44vw); overflow-x: auto; scrollbar-width: none; }
       .oth span { left: 14px; bottom: 12px; font-size: 24px; }
     }
     @media (max-width: 680px) and (max-height: 760px) { .cover .cta { width: calc(100% - 72px); } }
     @media (prefers-reduced-motion: reduce) {
-      .ph img, .oth img, .vid > i { transition: none; }
+      .ph img, .oth img, .vid > img, .vid > i { transition: none; }
       .vid.mini :global(.pl) { animation: none; }
     }
   </style>
