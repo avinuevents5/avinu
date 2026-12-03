@@ -13,6 +13,7 @@ languages:
   - "French"
   - "Haitian"
 photo: "/wp-content/uploads/2023/08/rr1.jpg"
+heroPhoto: "/images/djs/dj-ricky.webp"
 gallery:
   - "/wp-content/uploads/2023/07/DJ-Ricky-pic-2-scaled.jpg"
   - "/wp-content/uploads/2023/07/DJ-Ricky-Pic-3-scaled.jpg"

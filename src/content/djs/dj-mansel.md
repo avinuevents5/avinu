@@ -13,6 +13,7 @@ languages:
   - "English"
   - "Spanish"
 photo: "/wp-content/uploads/2023/08/m12.jpg"
+heroPhoto: "/images/djs/dj-mansel.webp"
 gallery:
   - "/wp-content/uploads/2023/07/DJ-Mansel-Pics-1-scaled.jpg"
   - "/wp-content/uploads/2023/07/DJ-Mansel-Pics-3-scaled.jpg"

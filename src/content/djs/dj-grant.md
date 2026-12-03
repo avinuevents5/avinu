@@ -10,6 +10,7 @@ languages:
   - "English"
   - "Basic Spanish"
 photo: "/wp-content/uploads/2023/08/g1.jpg"
+heroPhoto: "/images/djs/dj-grant.webp"
 gallery:
   - "/wp-content/uploads/2023/07/DJ-Grant-Pics-6-scaled.jpg"
   - "/wp-content/uploads/2023/07/DJ-Grant-Pics-1-scaled.jpg"

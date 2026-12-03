@@ -12,6 +12,7 @@ specialties:
 languages:
   - "English"
 photo: "/wp-content/uploads/2023/08/tt1.jpg"
+heroPhoto: "/images/djs/dj-trey.webp"
 gallery:
   - "/wp-content/uploads/2023/07/DJ-Trey-Pics-1-scaled.jpg"
   - "/wp-content/uploads/2023/07/DJ-Trey-Pics-2-scaled.jpg"

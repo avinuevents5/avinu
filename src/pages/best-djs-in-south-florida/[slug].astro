@@ -1,5 +1,6 @@
 ---
 import SpeaksLine from '../../components/SpeaksLine.astro';
+import sharp from 'sharp';
 import { getCollection, render } from 'astro:content';
 import Noir from '../../layouts/Noir.astro';
 import ConnectCTA from '../../components/ConnectCTA.astro';
@@ -16,9 +17,18 @@ const { dj } = Astro.props;
 const { Content } = await render(dj);
 const d = dj.data;
 
-// Lead the hero with the most cinematic image available — the first gallery shot
-// (often a full-bleed action photo); fall back to the roster portrait.
-const heroImg = d.gallery?.[0] ?? d.photo;
+// Retrato de la portada: siempre entero, sin recortes.
+const heroImg = d.heroPhoto ?? d.photo ?? d.gallery?.[0];
+
+// Medidas reales de cada foto, para que la galería respete su proporción.
+const size = async (src: string) => {
+  const m = await sharp(`public${src}`).metadata();
+  return { src, w: m.width ?? 2, h: m.height ?? 3 };
+};
+const hero = heroImg ? await size(heroImg) : null;
+const gallery = await Promise.all((d.gallery ?? []).map(size));
+const paragraphs = (dj.body ?? '').trim().split(/\n\s*\n/).length;
+const quote = '/get-a-quote/';
 
 // "In Distinguished Company": on the live site only entries Mark confirmed, with a
 // photo we have rights to. The local preview (astro dev) also shows the pending
@@ -37,60 +47,71 @@ const others = (await getCollection('djs'))
 ---
 
 <Noir title={d.title} description={d.summary ?? `${d.title}, an Avinu DJ in South Florida.`}>
-  {d.heroPhoto ? (
-  <section class="band intro">
-    <div class="intro-grid">
-      <div class="intro-text">
-        <a class="back-link" href="/best-djs-in-south-florida/">All DJs</a>
-        {d.role && <p class="eyebrow">{d.role}</p>}
+  <!-- HERO: texto a la izquierda, retrato entero a la derecha -->
+  <section class="top">
+    <div class="top-grid">
+      <div class="top-text">
+        <a class="back-link" href="/best-djs-in-south-florida/">Explore all DJs</a>
+        <p class="kicker">Exceptional entertainment</p>
         <h1>{d.title}</h1>
-        {d.languages && d.languages.length > 0 && <SpeaksLine languages={d.languages} tone="dark" />}
+        {d.role && <p class="top-role">{d.role}</p>}
+        {d.languages && d.languages.length > 0 && <SpeaksLine languages={d.languages} tone="light" />}
+        <div class="top-actions">
+          <a class="btn-primary big" href={quote}>Check Availability</a>
+          {d.videos && d.videos.length > 0 && (
+            <a class="watch" href="#video">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>
+              Watch {d.title} in action
+            </a>
+          )}
+        </div>
       </div>
-      <img class="intro-photo" src={d.heroPhoto} alt={d.title} width="1000" height="1497" fetchpriority="high" />
-      <div class="intro-body">
-        <div class="bio"><Content /></div>
-        {d.specialties && d.specialties.length > 0 && (
-          <p class="intro-specs">{d.specialties.join('  ·  ')}</p>
-        )}
-        <a class="intro-cta" href="/get-a-quote/">Book {d.title}</a>
-      </div>
-    </div>
-  </section>
-  ) : (
-  <Fragment>
-  <!-- HERO IMAGE + NAME -->
-  <section class="dj-hero">
-    <div class="dj-hero-img" style={`background-image:url('${heroImg}')`}></div>
-    <div class="dj-hero-scrim"></div>
-    <div class="dj-hero-content">
-      <a class="back-link" href="/best-djs-in-south-florida/">All DJs</a>
-      {d.role && <p class="eyebrow">{d.role}</p>}
-      <h1>{d.title}</h1>
-      {d.languages && d.languages.length > 0 && <SpeaksLine languages={d.languages} tone="light" />}
+      {hero && <div class="top-frame" style={`--bg:url('${hero.src}')`}><img class="top-photo" src={hero.src} alt={`${d.title}, Avinu Events`} width={hero.w} height={hero.h} fetchpriority="high" /></div>}
     </div>
   </section>
 
-  <!-- BIO + STATS -->
-  <section class="band bio-band">
-    <div class="bio-grid">
-      <article class="bio" data-reveal>
-        <Content />
-      </article>
-      <aside class="stats" data-reveal>
+  <!-- EVENTOS -->
+  <ul class="events" role="list">
+    {['Weddings', 'Corporate Events', 'Private Events'].map((e, n) => (
+      <li><span class="num" aria-hidden="true">0{n + 1}</span>{e}</li>
+    ))}
+  </ul>
+
+  <!-- BIO + VIDEO -->
+  <section class="band meet">
+    <div class:list={['meet-grid', { solo: !d.videos?.length }]}>
+      <div class="meet-text" data-reveal>
+        <p class="eyebrow">Meet your DJ</p>
+        <h2>More than music.<br />An experience.</h2>
+        <div class="bio" id="bio" data-bio><Content /></div>
+        {paragraphs > 2 && (
+          <button type="button" class="bio-more" data-bio-more aria-controls="bio" aria-expanded="false">Read full bio</button>
+        )}
         {d.specialties && d.specialties.length > 0 && (
-          <div class="stat-block">
-            <p class="eyebrow">Specializes in</p>
-            <ul class="specs">
-              {d.specialties.map((s) => <li>{s}</li>)}
-            </ul>
+          <div class="music">
+            <p class="eyebrow">Music specialties</p>
+            <ul role="list">{d.specialties.map((x) => <li>{x}</li>)}</ul>
           </div>
         )}
-        <a class="btn-primary stat-cta" href="/get-a-quote/">Book {d.title}</a>
-      </aside>
+      </div>
+      {d.videos && d.videos.length > 0 && (
+        <div class="meet-video" id="video" data-reveal>
+          {d.videos.map((v) => (
+            <div class="video">
+              <iframe
+                src={`https://www.youtube-nocookie.com/embed/${v}`}
+                title={`${d.title} — video`}
+                loading="lazy"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowfullscreen
+              ></iframe>
+            </div>
+          ))}
+          <p class="cap">See {d.title} in action</p>
+        </div>
+      )}
     </div>
   </section>
-  </Fragment>
-  )}
 
   <!-- IN DISTINGUISHED COMPANY -->
   {company.length > 0 && (
@@ -147,60 +168,50 @@ const others = (await getCollection('djs'))
     </section>
   )}
 
-  <!-- VIDEOS -->
-  {d.videos && d.videos.length > 0 && (
-    <section class="band videos-band">
-      <header class="band-head" data-reveal>
-        <p class="eyebrow">Watch</p>
-        <h2>Videos</h2>
-      </header>
-      <div class="videos" data-reveal-group>
-        {d.videos.map((v) => (
-          <div class="video">
-            <iframe
-              src={`https://www.youtube-nocookie.com/embed/${v}`}
-              title={`${d.title} — video`}
-              loading="lazy"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowfullscreen
-            ></iframe>
-          </div>
-        ))}
-      </div>
-    </section>
-  )}
-
   <!-- GALLERY -->
-  {d.gallery && d.gallery.length > 0 && (
+  {gallery.length > 0 && (
     <section class="band midnight">
       <header class="band-head" data-reveal>
         <p class="eyebrow">In the mix</p>
-        <h2>Gallery</h2>
+        <h2>Life behind the decks</h2>
       </header>
-      {d.gallery.length > 4 ? (
-        // Más de 4 fotos: carrusel como "On the stage" de los cantantes. Se ven 4 (2 en el celular).
-        <div class="g-carousel" data-carousel>
-          <button type="button" class="g-arrow g-prev" aria-label="Previous photos" data-prev hidden>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-          </button>
-          <div class="g-track" data-track data-reveal-group>
-            {d.gallery.map((src) => (
-              <div class="g-cell"><div class="g-img" style={`background-image:url('${src}')`}></div></div>
-            ))}
-          </div>
-          <button type="button" class="g-arrow g-next" aria-label="More photos" data-next>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
-          </button>
-        </div>
-      ) : (
-        <div class="gallery" data-reveal-group>
-          {d.gallery.map((src) => (
-            <div class="g-cell"><div class="g-img" style={`background-image:url('${src}')`}></div></div>
+      <div class="g-carousel" data-carousel>
+        <button type="button" class="g-arrow g-prev" aria-label="Previous photos" data-prev hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
+        <div class:list={['g-track', { fit: gallery.length <= 4 }]} data-track data-reveal-group>
+          {gallery.map((g, n) => (
+            <button type="button" class="g-cell" style={`--r:${(g.w / g.h).toFixed(4)}`} data-photo={g.src} aria-label={`Open photo ${n + 1} of ${gallery.length}`}>
+              <img src={g.src} alt={`${d.title}, photo ${n + 1}`} width={g.w} height={g.h} loading="lazy" decoding="async" />
+            </button>
           ))}
         </div>
-      )}
+        <button type="button" class="g-arrow g-next" aria-label="More photos" data-next hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+        </button>
+      </div>
+      <dialog class="lb" aria-label={`${d.title} photos`} data-lb>
+        <img alt={d.title} data-lb-img />
+        <button type="button" class="lb-x" aria-label="Close" data-lb-close>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+        <button type="button" class="lb-a lb-l" aria-label="Previous photo" data-lb-prev>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
+        <button type="button" class="lb-a lb-r" aria-label="Next photo" data-lb-next>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+        </button>
+      </dialog>
     </section>
   )}
+
+  <!-- CIERRE: contratar a este DJ -->
+  <section class="close">
+    <p class="kicker">Let's make it unforgettable</p>
+    <h2>Bring your event to life.</h2>
+    <p class="close-sub">Let's talk about your vision with {d.title}.</p>
+    <a class="btn-primary big" href={quote}>Check Availability →</a>
+  </section>
 
   <!-- OTHER DJS -->
   <section class="band">
@@ -222,11 +233,57 @@ const others = (await getCollection('djs'))
 
   <style>
     /* HERO */
-    .dj-hero { position: relative; height: 68vh; min-height: 460px; display: flex; align-items: flex-end; overflow: hidden; }
-    .dj-hero-img { position: absolute; inset: 0; background-size: cover; background-position: center 30%; transform: scale(1.02); }
-    .dj-hero-scrim { position: absolute; inset: 0; background: linear-gradient(to top, rgba(17,17,17,0.85) 0%, rgba(17,17,17,0.45) 45%, rgba(17,17,17,0.25) 100%); }
-    .dj-hero-content { position: relative; z-index: 2; width: 100%; max-width: var(--maxw); margin: 0 auto; padding: 0 1.5rem 3rem; }
-    .dj-hero-content h1 { font-size: clamp(2.8rem, 8vw, 5.5rem); margin-top: 0.6rem; }
+    .top { background: #171615; color: #f6f1e7; }
+    .top-grid { padding-left: max(1.5rem, calc((100vw - 1240px) / 2)); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 4rem; align-items: center; }
+    .top-text { padding: 2.5rem 0; }
+    .top-photo { display: block; height: clamp(540px, calc(100svh - 92px), 780px); width: auto; max-width: 600px; object-fit: contain; }
+    .kicker { margin: 0; color: #d9b866; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; }
+    .top h1 { color: #f6f1e7; font-size: clamp(3.4rem, 7vw, 6.2rem); line-height: 1.02; margin: 0.9rem 0 1rem; }
+    .top-role { margin: 0; font-size: 1.3rem; line-height: 1.45; color: #e4dccd; }
+    .top-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 1.5rem; margin-top: 2.4rem; }
+    .btn-primary.big { padding: 1.15rem 3rem; font-size: 0.88rem; }
+    .watch { display: inline-flex; align-items: center; gap: 0.7rem; color: #f6f1e7; font-size: 1.02rem; padding: 0.3rem 0; }
+    .watch:hover { text-decoration: underline; text-underline-offset: 5px; }
+    .watch svg { width: 20px; height: 20px; fill: none; stroke: #d9b866; stroke-width: 1.8; stroke-linejoin: round; }
+    .top .back-link { color: #d3c9b8; margin-bottom: 2.4rem; }
+    .top .back-link:hover { color: #fff; }
+
+    /* EVENTOS */
+    .events { list-style: none; margin: 0; padding: 1.9rem 1.5rem; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--champagne); text-align: center; font-size: 0.86rem; letter-spacing: 0.12em; text-transform: uppercase; color: #4d453a; }
+    .events .num { display: block; font-family: var(--font-display); font-size: 1.6rem; letter-spacing: 0; color: var(--fg); margin-bottom: 0.3rem; }
+
+    /* BIO + VIDEO */
+    .meet-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4.5rem; align-items: start; }
+    .meet-grid.solo { grid-template-columns: minmax(0, 46rem); }
+    .meet h2 { font-size: clamp(2.2rem, 4vw, 3.3rem); line-height: 1.12; margin: 0.7rem 0 1.6rem; }
+    .meet-video { scroll-margin-top: 7rem; padding-top: 0.4rem; }
+    .meet-video .video + .video { margin-top: 1.25rem; }
+    .cap { margin: 1rem 0 0; text-align: center; color: var(--muted-text); }
+    :global(html.js) .bio:not(.open) :global(p:nth-of-type(n+3)) { display: none; }
+    .bio-more { background: none; border: 0; border-bottom: 1px solid currentColor; padding: 0.3rem 0; font: inherit; font-weight: 600; color: var(--fg); cursor: pointer; }
+    :global(html:not(.js)) .bio-more { display: none; }
+    .music { margin-top: 2.4rem; }
+    .music ul { list-style: none; margin: 1rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.7rem; }
+    .music li { padding: 0.6rem 1.3rem; border: 1px solid color-mix(in srgb, var(--fg) 28%, transparent); border-radius: 999px; font-size: 1rem; }
+
+    /* CIERRE */
+    .close { background: #171615; text-align: center; padding: 5.5rem 1.5rem; }
+    .close h2 { color: #f6f1e7; font-size: clamp(2.3rem, 5vw, 3.8rem); line-height: 1.12; margin: 0.9rem 0 1rem; }
+    .close-sub { color: #d3c9b8; font-size: 1.12rem; margin: 0 0 2.2rem; }
+
+    /* LIGHTBOX */
+    .band > dialog.lb { border: 0; padding: 0; margin: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; background: rgba(12, 11, 10, 0.95); }
+    .lb[open] { display: grid; place-items: center; }
+    .lb::backdrop { background: transparent; }
+    .lb img { max-width: min(88vw, 1000px); max-height: 90dvh; object-fit: contain; border-radius: 8px; }
+    .lb button { position: absolute; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.35); background: rgba(0,0,0,0.6); cursor: pointer; }
+    .lb button:hover { border-color: #fff; }
+    .lb svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .lb-x { top: 1.2rem; right: 1.2rem; }
+    .lb-a { top: calc(50% - 24px); }
+    .lb-l { left: 1.2rem; }
+    .lb-r { right: 1.2rem; }
+
     .back-link {
       display: inline-flex; align-items: center; gap: 0.45rem; margin-bottom: 1.2rem;
       color: var(--muted-text); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.18em;
@@ -235,60 +292,19 @@ const others = (await getCollection('djs'))
     .back-link::before { content: '←'; }
     .back-link:hover { color: var(--accent-ink); }
 
-    /* INTRO: título y bio junto a la foto entera (heroPhoto) */
-    .band.intro { padding-top: 2.5rem; padding-bottom: 3.5rem; }
-    .band.intro + .videos-band { padding-top: 1.5rem; }
-    .intro-grid { display: grid; grid-template-columns: minmax(0, 1fr) 420px; grid-template-rows: auto 1fr; column-gap: 5rem; }
-    .intro-text { align-self: end; }
-    .intro-text h1 { font-size: clamp(3rem, 5.5vw, 4.8rem); line-height: 1.05; margin: 0.5rem 0 1rem; }
-    .intro-photo { grid-column: 2; grid-row: 1 / 3; width: 100%; height: auto; display: block; border-radius: 14px; }
-    .intro-body { padding-top: 1.6rem; }
-    .intro-body .bio :global(p) { font-size: 1.04rem; line-height: 1.7; margin-bottom: 1rem; }
-    .intro-specs { margin: 1.4rem 0 0; color: var(--fg); font-weight: 600; white-space: pre-wrap; }
-    .intro-cta { display: inline-block; margin-top: 1.6rem; padding: 1rem 2.4rem; border-radius: 10px; background: #111; color: #fff; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; transition: background 0.2s; }
-    .intro-cta:hover { background: #333; }
-    @media (max-width: 1024px) { .intro-grid { grid-template-columns: minmax(0, 1fr) 340px; column-gap: 2.5rem; } }
-    @media (max-width: 860px) {
-      .band.intro { padding-top: 1.75rem; }
-      .intro-grid { grid-template-columns: minmax(0, 1fr); row-gap: 1.5rem; }
-      .intro-photo { grid-column: 1; grid-row: auto; max-width: 480px; margin: 0 auto; }
-      .intro-body { padding-top: 0; }
-      .intro-cta { display: block; text-align: center; }
-    }
-
     /* SECTION SHELL */
     .band { padding: 5rem 1.5rem; }
     .band > * { max-width: var(--maxw); margin-left: auto; margin-right: auto; }
     .band.midnight { background: var(--midnight); }
-    .bio-band { padding-bottom: 1.5rem; }
-    .bio-band + .videos-band { padding-top: 1.5rem; }
-    .videos-band .band-head { margin-bottom: 2rem; }
     .band-head { text-align: center; margin-bottom: 3rem; }
     .band-head h2 { font-size: clamp(2rem, 4.5vw, 3rem); margin-top: 0.5rem; }
 
-    /* BIO + STATS */
-    .bio-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 3.5rem; align-items: start; }
-    .bio :global(p) { font-size: 1.08rem; line-height: 1.8; color: var(--muted-text); margin: 0 0 1.4rem; }
+    /* BIO */
+    .bio :global(p) { font-size: 1.08rem; line-height: 1.8; color: var(--muted-text); margin: 0 0 1.1rem; }
     .bio :global(em) { color: var(--fg); font-style: italic; }
-
-    .stats { position: sticky; top: 6rem; border: 1px solid var(--line); border-radius: 18px; padding: 2rem; background: var(--card); }
-    .stat-block { margin-bottom: 1.8rem; }
-    /* Especialidades: lista editorial (Bodoni + rayita dorada), no parecen botones */
-    .specs { list-style: none; margin: 1rem 0 0; padding: 0; }
-    .specs li { display: flex; align-items: center; gap: 0.9rem; padding: 0.75rem 0; border-top: 1px solid var(--line); font-family: var(--font-display); font-size: 1.32rem; line-height: 1.2; color: var(--fg); }
-    .specs li:first-child { border-top: 0; padding-top: 0.2rem; }
-    .specs li::before { content: ""; flex: none; width: 18px; height: 1px; background: var(--accent); }
-    .chips { list-style: none; margin: 0.9rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
-    .chips li {
-      padding: 0.45rem 0.95rem; border-radius: 999px; font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase;
-      border: 1px solid var(--line); color: var(--fg);
-    }
-    .chips.chips-soft li { color: var(--muted-text); }
-    .stat-cta { display: block; text-align: center; margin-top: 0.5rem; }
 
     /* IN DISTINGUISHED COMPANY */
     .company-band { padding-top: 3.5rem; padding-bottom: 1.5rem; }
-    .company-band + .videos-band { padding-top: 3rem; }
     .company-head { margin-bottom: 2.75rem; }
     .company-rule { display: block; width: 44px; height: 1px; margin: 1.4rem auto 0; background: var(--accent); }
     .company-sub { max-width: 34rem; margin: 1.2rem auto 0; font-size: 1.08rem; line-height: 1.7; color: var(--muted-text); }
@@ -333,15 +349,15 @@ const others = (await getCollection('djs'))
     }
 
     /* GALLERY */
-    .gallery { display: flex; gap: 1rem; }
-    .g-cell { border-radius: 14px; overflow: hidden; flex: 1; min-width: 0; }
-    .g-img { aspect-ratio: 3 / 4; background-size: cover; background-position: center; transition: transform 0.6s cubic-bezier(0.16,1,0.3,1); }
-    .g-cell:hover .g-img { transform: scale(1.06); }
-    /* Carrusel (más de 4 fotos): 4 por vista, 2 en el celular; con el dedo o con las flechas */
+    /* Carrusel (más de 4 fotos): cada foto entera, con su proporción; hasta 4 caben en una fila */
     .g-carousel { position: relative; }
     .g-track { display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; }
     .g-track::-webkit-scrollbar { display: none; }
-    .g-track .g-cell { flex: 0 0 calc((100% - 3rem) / 4); scroll-snap-align: start; }
+    .g-cell { flex: 0 0 auto; height: 400px; aspect-ratio: var(--r); padding: 0; border: 0; background: none; border-radius: 12px; overflow: hidden; cursor: zoom-in; scroll-snap-align: start; }
+    .g-cell img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .g-cell:focus-visible { outline: 3px solid #a8842f; outline-offset: -3px; }
+    .g-track.fit { overflow: visible; }
+    .g-track.fit .g-cell { flex: var(--r) 1 0; min-width: 0; height: auto; }
     .g-arrow { position: absolute; top: 50%; z-index: 2; transform: translateY(-50%); display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(10, 10, 10, 0.6); color: #fff; cursor: pointer; backdrop-filter: blur(6px); transition: background 0.2s ease, border-color 0.2s ease; }
     .g-arrow:hover { background: rgba(10, 10, 10, 0.85); border-color: rgba(255, 255, 255, 0.6); }
     .g-arrow:focus-visible { outline: 2px solid #d9b866; outline-offset: 2px; }
@@ -351,11 +367,8 @@ const others = (await getCollection('djs'))
     .g-next { right: -23px; }
 
     /* VIDEOS */
-    .videos { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 1.5rem; max-width: 920px; margin: 0 auto; }
     .video { aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #000; }
     .video iframe { width: 100%; height: 100%; border: 0; display: block; }
-    @media (max-width: 520px) { .videos { grid-template-columns: 1fr; } }
-
     /* OTHER DJS RAIL */
     .rail { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(190px, 1fr); gap: 1.25rem; overflow-x: auto; padding-bottom: 1rem; scroll-snap-type: x mandatory; }
     .rail-item { position: relative; display: block; border-radius: 14px; overflow: hidden; scroll-snap-align: start; }
@@ -366,17 +379,27 @@ const others = (await getCollection('djs'))
     .rail::-webkit-scrollbar { height: 6px; }
     .rail::-webkit-scrollbar-thumb { background: var(--line-gold); border-radius: 999px; }
 
-    /* CLOSING CTA */
-    .cta-band { text-align: center; }
-    .cta-inner h2 { font-size: clamp(2rem, 4.5vw, 3rem); margin: 0.6rem 0 0.8rem; }
-    .cta-sub { color: var(--muted-text); margin: 0 auto 2rem; max-width: 36rem; }
-
     @media (max-width: 860px) {
-      .bio-grid { grid-template-columns: 1fr; gap: 2.5rem; }
-      .stats { position: static; }
-      .gallery { flex-wrap: wrap; }
-      .gallery .g-cell { flex: 0 0 calc((100% - 1rem) / 2); }
-      .g-track .g-cell { flex-basis: calc((100% - 1rem) / 2); }
+      .band { padding: 3.5rem 1.5rem; }
+      .top-grid { grid-template-columns: minmax(0, 1fr); padding: 0; }
+      .top-photo { position: relative; width: auto; max-width: 100%; height: 41svh; min-height: 280px; margin: 0 auto; }
+      .top-frame { order: -1; position: relative; overflow: hidden; }
+      .top-frame::before { content: ''; position: absolute; inset: -30px; background: var(--bg) center / cover; filter: blur(22px) brightness(0.5); }
+      .top-text { padding: 1.4rem 1.5rem 2.4rem; }
+      .top .back-link { margin-bottom: 1.1rem; }
+      .top h1 { margin: 0.5rem 0 0.5rem; }
+      .top-role { font-size: 1.12rem; }
+      .top-actions { align-items: stretch; margin-top: 1.5rem; gap: 1rem; }
+      .watch { justify-content: center; min-height: 44px; }
+      .events { font-size: 0.68rem; letter-spacing: 0.06em; padding: 1.4rem 0.75rem; }
+      .events .num { font-size: 1.3rem; }
+      .meet-grid, .meet-grid.solo { grid-template-columns: minmax(0, 1fr); gap: 2.75rem; }
+      .bio-more { min-height: 44px; }
+      .g-track.fit { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+      .g-track.fit .g-cell { aspect-ratio: 2 / 3; }
+      .g-track:not(.fit) .g-cell { height: 320px; }
+      .close { padding: 4rem 1.5rem; }
+      .close .btn-primary { display: flex; }
       .g-prev { left: 6px; }
       .g-next { right: 6px; }
     }
@@ -407,6 +430,43 @@ const others = (await getCollection('djs'))
       window.addEventListener('resize', update);
       update();
     });
+
+    // Biografía: los dos primeros párrafos y el resto a pedido.
+    const more = document.querySelector<HTMLButtonElement>('[data-bio-more]');
+    more?.addEventListener('click', () => {
+      const open = document.querySelector('[data-bio]')!.classList.toggle('open');
+      more.setAttribute('aria-expanded', String(open));
+      more.textContent = open ? 'Show less' : 'Read full bio';
+    });
+
+    // Galería ampliada: flechas, teclado, deslizar y clic afuera para cerrar.
+    const lb = document.querySelector<HTMLDialogElement>('[data-lb]');
+    const cells = Array.from(document.querySelectorAll<HTMLElement>('[data-photo]'));
+    if (lb && cells.length) {
+      const img = lb.querySelector<HTMLImageElement>('[data-lb-img]')!;
+      let at = 0;
+      const show = (n: number) => {
+        at = (n + cells.length) % cells.length;
+        img.src = cells[at].dataset.photo!;
+        img.alt = cells[at].querySelector('img')!.alt;
+      };
+      cells.forEach((c, n) => c.addEventListener('click', () => { show(n); lb.showModal(); document.documentElement.style.overflow = 'hidden'; }));
+      lb.addEventListener('close', () => { document.documentElement.style.overflow = ''; });
+      lb.querySelector('[data-lb-close]')!.addEventListener('click', () => lb.close());
+      lb.querySelector('[data-lb-prev]')!.addEventListener('click', () => show(at - 1));
+      lb.querySelector('[data-lb-next]')!.addEventListener('click', () => show(at + 1));
+      lb.addEventListener('click', (e) => { if (e.target === lb) lb.close(); });
+      lb.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') show(at - 1);
+        if (e.key === 'ArrowRight') show(at + 1);
+      });
+      let x = 0;
+      lb.addEventListener('touchstart', (e) => { x = e.touches[0].clientX; }, { passive: true });
+      lb.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - x;
+        if (Math.abs(dx) > 50) show(at + (dx < 0 ? 1 : -1));
+      });
+    }
 
     inView('[data-reveal]', (el) => {
       animate(el, { opacity: [0, 1], y: [30, 0] }, { duration: 0.8, ease: [0.16, 1, 0.3, 1] });
